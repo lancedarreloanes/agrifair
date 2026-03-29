@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriFair PH - Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .philippines-gradient {
+            background: linear-gradient(135deg, #0038a8 0%, #ce1126 50%, #fcd116 100%);
+        }
+        
+        .jeepney-border {
+            border-left: 4px solid;
+            border-image: linear-gradient(to bottom, #0038a8, #ce1126, #fcd116) 1;
+        }
+        
+        .slide-screen {
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .slide-screen.active {
+            display: block;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .qr-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+        
+        .timeline-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #22c55e;
+            position: relative;
+        }
+        
+        .timeline-dot::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            width: 2px;
+            height: 40px;
+            background: #e5e7eb;
+            transform: translateY(-50%);
+        }
+        
+        .timeline-dot:last-child::after {
+            display: none;
+        }
+        
+        .gcash-button {
+            background: linear-gradient(135deg, #0055b8 0%, #003d85 100%);
+        }
+        
+        .maya-button {
+            background: linear-gradient(135deg, #00a651 0%, #007a3d 100%);
+        }
+        
+        .pulse-ring {
+            position: absolute;
+            border: 2px solid #22c55e;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-confirmed { background: #dbeafe; color: #1e40af; }
+        .status-shipped { background: #e0e7ff; color: #3730a3; }
+        .status-delivered { background: #d1fae5; color: #065f46; }
+        .status-paid { background: #d1fae5; color: #065f46; }
+        
+        input, select, textarea {
+            transition: all 0.2s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+        }
+        
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .blockchain-hash {
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            color: #6b7280;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Navigation -->
+    <nav class="glass-panel fixed top-0 left-0 right-0 z-50 border-b border-gray-200">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 philippines-gradient rounded-xl flex items-center justify-center text-white font-bold text-lg">
+                    <i class="fas fa-leaf"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">AgriFair</h1>
+                    <p class="text-xs text-gray-500">Para sa Magsasakang Pilipino</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="showScreen('buyer-market')" class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-medium transition">
+                    <i class="fas fa-shopping-basket mr-2"></i>Bumili
+                </button>
+                <button onclick="showScreen('farmer-dashboard')" class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-medium transition">
+                    <i class="fas fa-tractor mr-2"></i>Magbenta
+                </button>
+                <div class="w-8 h-8 bg-gradient-to-br from-yellow-400 to-red-500 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                    MJ
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Spacer for fixed nav -->
+    <div class="h-20"></div>
+
+    <!-- SCREEN 1: Buyer Marketplace -->
+    <div id="buyer-market" class="slide-screen active max-w-6xl mx-auto px-4 py-6">
+        <!-- Hero -->
+        <div class="mb-8 p-6 bg-gradient-to-r from-green-600 to-emerald-600 rounded-2xl text-white relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full -translate-y-1/2 translate-x-1/2"></div>
+            <h2 class="text-2xl font-bold mb-2">Sariwang produkto mula sa bukid</h2>
+            <p class="text-green-100 mb-4">Direktang bumili sa magsasaka. Walang middleman. May traceability.</p>
+            <div class="flex gap-3">
+                <span class="px-3 py-1 bg-white/20 rounded-full text-sm">Verified Farmers</span>
+                <span class="px-3 py-1 bg-white/20 rounded-full text-sm">GCash Payment</span>
+                <span class="px-3 py-1 bg-white/20 rounded-full text-sm">Same-day Delivery</span>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex gap-3 mb-6 overflow-x-auto pb-2">
+            <button class="px-4 py-2 bg-green-600 text-white rounded-full text-sm font-medium whitespace-nowrap">Lahat</button>
+            <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap hover:bg-gray-50">Gulay</button>
+            <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap hover:bg-gray-50">Prutas</button>
+            <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap hover:bg-gray-50">Bigas</button>
+            <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap hover:bg-gray-50">Karne</button>
+            <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap hover:bg-gray-50">Dairy</button>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Product 1 -->
+            <div class="product-card bg-white rounded-xl border border-gray-200 overflow-hidden cursor-pointer transition" onclick="showProductDetail('prod1')">
+                <div class="h-48 bg-gradient-to-br from-green-100 to-emerald-100 flex items-center justify-center relative">
+                    <i class="fas fa-seedling text-6xl text-green-600"></i>
+                    <div class="absolute top-3 right-3 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md">
+                        <i class="fas fa-qrcode text-gray-600 text-sm"></i>
+                    </div>
+                    <div class="absolute top-3 left-3 status-badge status-delivered">
+                        <i class="fas fa-check-circle"></i> Verified
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg">Dinorado Rice (Sakada)</h3>
+                        <span class="text-green-600 font-bold">₱45/kg</span>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-3">Brgy. Sto. Niño, Nueva Ecija</p>
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-6 h-6 bg-gradient-to-br from-yellow-400 to-red-500 rounded-full flex items-center justify-center text-white text-xs">MJ</div>
+                        <span class="text-sm font-medium">Mang Juan</span>
+                        <span class="text-xs text-gray-400">• 4.9 ★ (128 sales)</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-gray-500">
+                        <span><i class="fas fa-map-marker-alt mr-1"></i>150km away</span>
+                        <span><i class="fas fa-clock mr-1"></i>Inani kahapon</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product 2 -->
+            <div class="product-card bg-white rounded-xl border border-gray-200 overflow-hidden cursor-pointer transition" onclick="showProductDetail('prod2')">
+                <div class="h-48 bg-gradient-to-br from-orange-100 to-red-100 flex items-center justify-center relative">
+                    <i class="fas fa-carrot text-6xl text-orange-600"></i>
+                    <div class="absolute top-3 right-3 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md">
+                        <i class="fas fa-qrcode text-gray-600 text-sm"></i>
+                    </div>
+                    <div class="absolute top-3 left-3 status-badge status-delivered">
+                        <i class="fas fa-check-circle"></i> Verified
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg">Organic Carrots</h3>
+                        <span class="text-green-600 font-bold">₱85/kg</span>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-3">Baguio City, Benguet</p>
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-6 h-6 bg-gradient-to-br from-blue-400 to-green-500 rounded-full flex items-center justify-center text-white text-xs">AM</div>
+                        <span class="text-sm font-medium">Aling Maria</span>
+                        <span class="text-xs text-gray-400">• 4.8 ★ (89 sales)</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-gray-500">
+                        <span><i class="fas fa-map-marker-alt mr-1"></i>250km away</span>
+                        <span><i class="fas fa-clock mr-1"></i>Inani ngayong umaga</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product 3 -->
+            <div class="product-card bg-white rounded-xl border border-gray-200 overflow-hidden cursor-pointer transition" onclick="showProductDetail('prod3')">
+                <div class="h-48 bg-gradient-to-br from-yellow-100 to-orange-100 flex items-center justify-center relative">
+                    <i class="fas fa-lemon text-6xl text-yellow-600"></i>
+                    <div class="absolute top-3 right-3 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md">
+                        <i class="fas fa-qrcode text-gray-600 text-sm"></i>
+                    </div>
+                    <div class="absolute top-3 left-3 status-badge status-delivered">
+                        <i class="fas fa-check-circle"></i> Verified
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg">Calamansi (Seedless)</h3>
+                        <span class="text-green-600 font-bold">₱60/kg</span>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-3">Zambales</p>
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-6 h-6 bg-gradient-to-br from-purple-400 to-pink-500 rounded-full flex items-center justify-center text-white text-xs">PR</div>
+                        <span class="text-sm font-medium">Pedro Reyes</span>
+                        <span class="text-xs text-gray-400">• 4.7 ★ (56 sales)</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-gray-500">
+                        <span><i class="fas fa-map-marker-alt mr-1"></i>180km away</span>
+                        <span><i class="fas fa-clock mr-1"></i>Inani kaninang umaga</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: Product Detail with Traceability -->
+    <div id="product-detail" class="slide-screen max-w-4xl mx-auto px-4 py-6">
+        <button onclick="showScreen('buyer-market')" class="mb-4 text-gray-600 hover:text-gray-800 flex items-center gap-2">
+            <i class="fas fa-arrow-left"></i> Bumalik sa marketplace
+        </button>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Left: Product Info -->
+            <div>
+                <div class="h-80 bg-gradient-to-br from-green-100 to-emerald-100 rounded-2xl flex items-center justify-center mb-4 relative">
+                    <i class="fas fa-seedling text-9xl text-green-600"></i>
+                    <div class="absolute bottom-4 right-4 bg-white px-3 py-2 rounded-lg shadow-lg flex items-center gap-2">
+                        <i class="fas fa-certificate text-green-600"></i>
+                        <span class="text-sm font-medium">Blockchain Verified</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 bg-gradient-to-br from-yellow-400 to-red-500 rounded-full flex items-center justify-center text-white font-bold">MJ</div>
+                    <div>
+                        <div class="font-bold">Mang Juan dela Cruz</div>
+                        <div class="text-sm text-gray-500">Rice Farmer since 1985 • Nueva Ecija</div>
+                    </div>
+                    <button class="ml-auto px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium">
+                        <i class="fas fa-comment mr-1"></i>Chat
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Purchase & Traceability -->
+            <div class="space-y-4">
+                <div class="jeepney-border pl-4">
+                    <h2 class="text-2xl font-bold mb-1">Dinorado Rice (Sakada)</h2>
+                    <p class="text-gray-500 mb-3">Brgy. Sto. Niño, Guimba, Nueva Ecija</p>
+                    <div class="text-3xl font-bold text-green-600 mb-4">₱45/kg</div>
+                    
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="flex items-center border border-gray-300 rounded-lg">
+                            <button class="px-3 py-2 hover:bg-gray-100" onclick="adjustQty(-1)">-</button>
+                            <input type="number" id="qty" value="10" class="w-16 text-center border-x border-gray-300 py-2" min="1">
+                            <button class="px-3 py-2 hover:bg-gray-100" onclick="adjustQty(1)">+</button>
+                        </div>
+                        <span class="text-gray-500">kg</span>
+                    </div>
+                    
+                    <div class="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>Subtotal:</span>
+                            <span class="font-medium">₱450.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span>Delivery (Lalamove):</span>
+                            <span class="font-medium">₱85.00</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-green-700 pt-2 border-t border-green-200">
+                            <span>Total:</span>
+                            <span>₱535.00</span>
+                        </div>
+                    </div>
+
+                    <button onclick="showScreen('payment-flow')" class="w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-lg transition flex items-center justify-center gap-2">
+                        <i class="fas fa-shopping-cart"></i>
+                        Bumili Ngayon
+                    </button>
+                </div>
+
+                <!-- Blockchain Traceability -->
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <h3 class="font-bold mb-3 flex items-center gap-2">
+                        <i class="fas fa-link text-green-600"></i>
+                        Traceability Record (Blockchain)
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div class="flex gap-3">
+                            <div class="timeline-dot mt-1"></div>
+                            <div>
+                                <div class="font-medium text-sm">Itinanim (Planted)</div>
+                                <div class="text-xs text-gray-500">Nobyembre 15, 2025</div>
+                                <div class="blockchain-hash mt-1">0x7f8a9b2c...3d4e5f6a</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="timeline-dot mt-1"></div>
+                            <div>
+                                <div class="font-medium text-sm">Inani (Harvested)</div>
+                                <div class="text-xs text-gray-500">Marso 28, 2026 - 5:30 AM</div>
+                                <div class="blockchain-hash mt-1">0x9a8b7c6d...5e4f3a2b</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="timeline-dot mt-1" style="background: #fcd116;"></div>
+                            <div>
+                                <div class="font-medium text-sm">Naka-lista sa AgriFair</div>
+                                <div class="text-xs text-gray-500">Marso 28, 2026 - 8:00 AM</div>
+                                <div class="blockchain-hash mt-1">0x1b2c3d4e...5f6a7b8c</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium">Batch ID:</span>
+                            <span class="text-sm font-mono bg-white px-2 py-1 rounded">NE-2026-089-DIN</span>
+                        </div>
+                        <div class="qr-container w-full flex justify-center">
+                            <div id="qrcode"></div>
+                        </div>
+                        <p class="text-xs text-center text-gray-500 mt-2">I-scan para makita ang buong history</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: Payment Flow -->
+    <div id="payment-flow" class="slide-screen max-w-md mx-auto px-4 py-6">
+        <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                <i class="fas fa-shield-alt text-green-600"></i>
+            </div>
+            <div>
+                <h2 class="font-bold text-lg">Secure Payment</h2>
+                <p class="text-sm text-gray-500">Escrow protection enabled</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 p-4 mb-4">
+            <div class="flex justify-between items-center mb-3 pb-3 border-b border-gray-100">
+                <span class="text-gray-600">Order #</span>
+                <span class="font-mono text-sm">AGF-2026-0329-001</span>
+            </div>
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-gray-600">Dinorado Rice (10kg)</span>
+                <span class="font-medium">₱450.00</span>
+            </div>
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-gray-600">Delivery</span>
+                <span class="font-medium">₱85.00</span>
+            </div>
+            <div class="flex justify-between items-center pt-3 border-t border-gray-100 text-lg font-bold text-green-600">
+                <span>Total</span>
+                <span>₱535.00</span>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h3 class="font-medium mb-3">Piliin ang paraan ng bayad:</h3>
+            
+            <button onclick="processPayment('gcash')" class="w-full mb-3 p-4 gcash-button text-white rounded-xl flex items-center gap-4 hover:opacity-90 transition">
+                <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                    <span class="font-bold text-xl">G</span>
+                </div>
+                <div class="text-left">
+                    <div class="font-bold">GCash</div>
+                    <div class="text-sm opacity-90">Instant payment</div>
+                </div>
+                <i class="fas fa-chevron-right ml-auto"></i>
+            </button>
+
+            <button onclick="processPayment('maya')" class="w-full mb-3 p-4 maya-button text-white rounded-xl flex items-center gap-4 hover:opacity-90 transition">
+                <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                    <span class="font-bold text-xl">M</span>
+                </div>
+                <div class="text-left">
+                    <div class="font-bold">Maya</div>
+                    <div class="text-sm opacity-90">Instant payment</div>
+                </div>
+                <i class="fas fa-chevron-right ml-auto"></i>
+            </button>
+
+            <button onclick="processPayment('bank')" class="w-full p-4 bg-white border-2 border-gray-200 rounded-xl flex items-center gap-4 hover:bg-gray-50 transition">
+                <div class="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-university text-gray-600"></i>
+                </div>
+                <div class="text-left">
+                    <div class="font-bold text-gray-700">Bank Transfer</div>
+                    <div class="text-sm text-gray-500">BDO, BPI, UnionBank</div>
+                </div>
+                <i class="fas fa-chevron-right ml-auto text-gray-400"></i>
+            </button>
+        </div>
+
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-start gap-3">
+            <i class="fas fa-info-circle text-blue-500 mt-0.5"></i>
+            <p class="text-sm text-blue-700">Ang pera ay nasa escrow muna. Makukuha ni Mang Juan ang bayad kapag nadeliver na ang produkto.</p>
+        </div>
+    </div>
+
+    <!-- SCREEN 4: Payment Success -->
+    <div id="payment-success" class="slide-screen max-w-md mx-auto px-4 py-12 text-center">
+        <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 relative">
+            <i class="fas fa-check text-4xl text-green-600"></i>
+            <div class="pulse-ring w-24 h-24 top-0 left-0"></div>
+        </div>
+        
+        <h2 class="text-2xl font-bold mb-2">Bayad Na!</h2>
+        <p class="text-gray-500 mb-6">Naka-escrow na ang ₱535.00</p>
+
+        <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6 text-left">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-gray-500">Status</span>
+                <span class="status-badge status-confirmed">
+                    <i class="fas fa-clock"></i> Waiting for delivery
+                </span>
+            </div>
+            
+            <div class="space-y-3 mb-4">
+                <div class="flex items-center gap-3 text-sm">
+                    <i class="fas fa-check-circle text-green-500"></i>
+                    <span>Payment received (Escrow)</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm text-gray-400">
+                    <i class="fas fa-circle text-xs"></i>
+                    <span>Farmer prepares shipment</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm text-gray-400">
+                    <i class="fas fa-circle text-xs"></i>
+                    <span>Lalamove pickup</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm text-gray-400">
+                    <i class="fas fa-circle text-xs"></i>
+                    <span>Delivery to your address</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm text-gray-400">
+                    <i class="fas fa-circle text-xs"></i>
+                    <span>Release payment to farmer</span>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 rounded-lg p-3 text-center">
+                <p class="text-sm text-gray-600 mb-1">Estimated delivery:</p>
+                <p class="font-bold text-lg">Bukas, 2:00 PM - 5:00 PM</p>
+            </div>
+        </div>
+
+        <div class="space-y-3">
+            <button onclick="showScreen('track-order')" class="w-full py-3 bg-green-600 text-white rounded-xl font-medium hover:bg-green-700 transition">
+                I-track ang Order
+            </button>
+            <button onclick="showScreen('buyer-market')" class="w-full py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition">
+                Bumalik sa Marketplace
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 5: Farmer Dashboard -->
+    <div id="farmer-dashboard" class="slide-screen max-w-6xl mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left: Profile & Stats -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl border border-gray-200 p-6 mb-4">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-red-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
+                            MJ
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-lg">Mang Juan</h2>
+                            <p class="text-sm text-gray-500">Nueva Ecija Rice Farmer</p>
+                            <div class="flex items-center gap-1 text-sm text-yellow-500 mt-1">
+                                <i class="fas fa-star"></i>
+                                <span class="font-bold">4.9</span>
+                                <span class="text-gray-400">(128 reviews)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <div class="bg-green-50 rounded-lg p-3 text-center">
+                            <div class="text-2xl font-bold text-green-600">₱24,580</div>
+                            <div class="text-xs text-gray-600">Sales this month</div>
+                        </div>
+                        <div class="bg-blue-50 rounded-lg p-3 text-center">
+                            <div class="text-2xl font-bold text-blue-600">42</div>
+                            <div class="text-xs text-gray-600">Orders completed</div>
+                        </div>
+                    </div>
+
+                    <button onclick="showScreen('add-product')" class="w-full py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition flex items-center justify-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        Maglista ng Produkto
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-4">
+                    <h3 class="font-bold mb-3">Quick Stats</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Available Balance</span>
+                            <span class="font-bold text-green-600">₱12,450</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">In Escrow</span>
+                            <span class="font-bold text-blue-600">₱8,500</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Pending Delivery</span>
+                            <span class="font-bold text-orange-600">3 orders</span>
+                        </div>
+                    </div>
+                    <button class="w-full mt-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">
+                        Withdraw to GCash
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Orders & Products -->
+            <div class="lg:col-span-2 space-y-4">
+                <div class="flex gap-2 mb-4 overflow-x-auto">
+                    <button class="px-4 py-2 bg-green-600 text-white rounded-full text-sm font-medium whitespace-nowrap">Active Orders (3)</button>
+                    <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap">My Products (5)</button>
+                    <button class="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm whitespace-nowrap">History</button>
+                </div>
+
+                <!-- Order 1 -->
+                <div class="bg-white rounded-xl border border-gray-200 p-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold">Order #AGF-2026-0329-001</span>
+                                <span class="status-badge status-confirmed">
+                                    <i class="fas fa-clock"></i> Bayad na - Iship na
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-500">Inorder ni: Maria Santos • Metro Manila</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-lg">₱535.00</div>
+                            <div class="text-xs text-gray-500">10kg Dinorado Rice</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-lg p-3 mb-3">
+                        <div class="flex items-center gap-2 text-sm text-gray-600 mb-2">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Deliver to: 123 Rizal St., Sampaloc, Manila</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-phone"></i>
+                            <span>Contact: 0917 XXX XXXX</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="confirmShipment('AGF-2026-0329-001')" class="flex-1 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition">
+                            <i class="fas fa-box mr-1"></i>Confirm Shipment
+                        </button>
+                        <button class="px-3 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm hover:bg-gray-200 transition">
+                            <i class="fas fa-comment"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Order 2 -->
+                <div class="bg-white rounded-xl border border-gray-200 p-4 opacity-75">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold">Order #AGF-2026-0328-089</span>
+                                <span class="status-badge status-shipped">
+                                    <i class="fas fa-truck"></i> In Transit
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-500">Inorder ni: Pedro Lim • Quezon City</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-lg">₱890.00</div>
+                            <div class="text-xs text-gray-500">20kg Dinorado Rice</div>
+                        </div>
+                    </div>
+                    <div class="text-sm text-blue-600">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Lalamove Rider: Juan Dela Cruz (0917-123-4567)
+                    </div>
+                </div>
+
+                <!-- Order 3 -->
+                <div class="bg-white rounded-xl border border-gray-200 p-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold">Order #AGF-2026-0327-045</span>
+                                <span class="status-badge status-paid">
+                                    <i class="fas fa-check-circle"></i> Completed
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-500">Inorder ni: Ana Reyes • Pasig City</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-lg">₱450.00</div>
+                            <div class="text-xs text-gray-500">10kg Dinorado Rice</div>
+                        </div>
+                    </div>
+                    <div class="text-sm text-green-600 flex items-center gap-2">
+                        <i class="fas fa-check-circle"></i>
+                        Payment released to your GCash (₱436.50 after 3% fee)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 6: Add Product -->
+    <div id="add-product" class="slide-screen max-w-2xl mx-auto px-4 py-6">
+        <div class="flex items-center gap-3 mb-6">
+            <button onclick="showScreen('farmer-dashboard')" class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition">
+                <i class="fas fa-arrow-left text-gray-600"></i>
+            </button>
+            <h2 class="text-2xl font-bold">Maglista ng Produkto</h2>
+        </div>
+
+        <form onsubmit="submitProduct(event)" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Pangalan ng Produkto</label>
+                <input type="text" placeholder="e.g., Dinorado Rice (Sakada)" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" required>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kategorya</label>
+                    <select class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" required>
+                        <option value="">Pumili...</option>
+                        <option value="rice">Bigas</option>
+                        <option value="vegetables">Gulay</option>
+                        <option value="fruits">Prutas</option>
+                        <option value="meat">Karne</option>
+                        <option value="dairy">Dairy</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Presyo per kg</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-3 text-gray-500">₱</span>
+                        <input type="number" placeholder="45" class="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" required>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Dami (Stock)</label>
+                <div class="flex items-center gap-2">
+                    <input type="number" placeholder="100" class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" required>
+                    <select class="px-4 py-3 border border-gray-300 rounded-lg">
+                        <option>kg</option>
+                        <option>sacks (50kg)</option>
+                        <option>pieces</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Lokasyon ng Farm</label>
+                <input type="text" value="Brgy. Sto. Niño, Guimba, Nueva Ecija" class="w-full px-4 py-3 border border-gray-300 rounded-lg bg-gray-50" readonly>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <textarea rows="3" placeholder="I-describe ang iyong produkto..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"></textarea>
+            </div>
+
+            <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-green-500 transition cursor-pointer">
+                <i class="fas fa-camera text-4xl text-gray-400 mb-2"></i>
+                <p class="text-sm text-gray-600">Mag-upload ng litrato ng produkto</p>
+                <p class="text-xs text-gray-400 mt-1">PNG, JPG up to 5MB</p>
+            </div>
+
+            <!-- Blockchain Preview -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h4 class="font-medium text-blue-900 mb-2 flex items-center gap-2">
+                    <i class="fas fa-link text-blue-600"></i>
+                    Blockchain Record Preview
+                </h4>
+                <p class="text-sm text-blue-700 mb-2">Kapag nailista na, magkakaroon ng:</p>
+                <ul class="text-sm text-blue-600 space-y-1">
+                    <li>• Unique Batch ID (e.g., NE-2026-089-DIN)</li>
+                    <li>• QR Code para sa traceability</li>
+                    <li>• Immutable timestamp sa blockchain</li>
+                    <li>• Automatic smart contract generation</li>
+                </ul>
+            </div>
+
+            <button type="submit" class="w-full py-4 bg-green-600 hover:bg-green-700 text-white rounded-xl font-bold text-lg transition flex items-center justify-center gap-2">
+                <i class="fas fa-check-circle"></i>
+                Ilista ang Produkto
+            </button>
+        </form>
+    </div>
+
+    <!-- SCREEN 7: Track Order -->
+    <div id="track-order" class="slide-screen max-w-md mx-auto px-4 py-6">
+        <button onclick="showScreen('buyer-market')" class="mb-4 text-gray-600 hover:text-gray-800 flex items-center gap-2">
+            <i class="fas fa-arrow-left"></i> Bumalik
+        </button>
+
+        <div class="bg-white rounded-xl border border-gray-200 p-6 mb-4">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center gap-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-full text-sm font-medium mb-3">
+                    <i class="fas fa-truck"></i>
+                    In Transit
+                </div>
+                <h2 class="text-2xl font-bold">Order #AGF-2026-0329-001</h2>
+                <p class="text-gray-500">Dinorado Rice (10kg) kay Mang Juan</p>
+            </div>
+
+            <div class="relative">
+                <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-gray-200"></div>
+                
+                <div class="relative flex gap-4 mb-6">
+                    <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-sm relative z-10">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-green-600">Order Placed</div>
+                        <div class="text-sm text-gray-500">Marso 29, 2026 - 2:41 PM</div>
+                        <div class="text-xs text-gray-400 mt-1">Payment confirmed via GCash</div>
+                    </div>
+                </div>
+
+                <div class="relative flex gap-4 mb-6">
+                    <div class="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-sm relative z-10">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-green-600">Confirmed by Farmer</div>
+                        <div class="text-sm text-gray-500">Marso 29, 2026 - 3:15 PM</div>
+                        <div class="text-xs text-gray-400 mt-1">Mang Juan confirmed availability</div>
+                    </div>
+                </div>
+
+                <div class="relative flex gap-4 mb-6">
+                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm relative z-10 animate-pulse">
+                        <i class="fas fa-truck"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-blue-600">Picked up by Lalamove</div>
+                        <div class="text-sm text-gray-500">Marso 29, 2026 - 4:30 PM</div>
+                        <div class="text-xs text-gray-400 mt-1">Rider: Juan Dela Cruz • 0917-123-4567</div>
+                        <button class="mt-2 text-sm text-blue-600 underline">Track live location</button>
+                    </div>
+                </div>
+
+                <div class="relative flex gap-4 opacity-50">
+                    <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-white text-sm relative z-10">
+                        <i class="fas fa-home"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold">Delivered</div>
+                        <div class="text-sm text-gray-500">Estimated: Bukas, 2:00 PM - 5:00 PM</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+            <h4 class="font-medium text-green-900 mb-2">Kapag nadeliver na:</h4>
+            <p class="text-sm text-green-700 mb-3">I-confirm ang delivery para ma-release ang bayad kay Mang Juan.</p>
+            <button class="w-full py-3 bg-green-600 text-white rounded-lg font-medium opacity-50 cursor-not-allowed" disabled>
+                Confirm Delivery (Available tomorrow)
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg hidden z-50 flex items-center gap-2">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span id="toast-message">Success!</span>
+    </div>
+
+    <script>
+        // Screen Navigation
+        function showScreen(screenId) {
+            document.querySelectorAll('.slide-screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // Quantity Adjustment
+        function adjustQty(delta) {
+            const input = document.getElementById('qty');
+            let val = parseInt(input.value) + delta;
+            if (val < 1) val = 1;
+            input.value = val;
+        }
+
+        // Generate QR Code when product detail shown
+        function showProductDetail(productId) {
+            showScreen('product-detail');
+            // Clear previous QR
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            // Generate new QR
+            new QRCode(qrContainer, {
+                text: `AGRI-FAIR-PH|BATCH-NE-2026-089|MANG-JUAN|DINORADO|45PHP|${Date.now()}`,
+                width: 128,
+                height: 128,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        // Payment Processing
+        function processPayment(method) {
+            const methods = {
+                'gcash': 'GCash',
+                'maya': 'Maya',
+                'bank': 'Bank Transfer'
+            };
+            
+            showToast(`Connecting to ${methods[method]}...`);
+            
+            setTimeout(() => {
+                showScreen('payment-success');
+            }, 1500);
+        }
+
+        // Confirm Shipment
+        function confirmShipment(orderId) {
+            showToast('Shipment confirmed! Rider assigned.');
+            setTimeout(() => {
+                showScreen('track-order');
+            }, 1000);
+        }
+
+        // Submit Product
+        function submitProduct(e) {
+            e.preventDefault();
+            showToast('Product listed successfully! Generating blockchain record...');
+            setTimeout(() => {
+                showScreen('farmer-dashboard');
+            }, 2000);
+        }
+
+        // Toast Notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Start with buyer market
+            showScreen('buyer-market');
+        });
+    </script>
+</body>
+</html>
